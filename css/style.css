@@ -253,6 +253,7 @@ body {
 h2 { font-size: 1.25rem; color: var(--brown-deep); margin-bottom: 4px; }
 h3 { color: var(--brown-deep); }
 .muted { color: var(--text-muted); font-size: 0.88rem; }
+.hint { font-size: 0.86rem; color: var(--text-muted); }
 .kicker { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--brown-rich); font-weight: 700; }
 
 .dropzone {
@@ -260,15 +261,20 @@ h3 { color: var(--brown-deep); }
   margin-top: 14px;
   padding: 30px 16px;
   text-align: center;
-  cursor: pointer;
   border: 2px dashed rgba(212, 155, 58, 0.65);
   border-radius: 16px;
   background: #fdfaf5;
-  transition: background 0.2s ease;
 }
-.dropzone:hover { background: var(--gold-soft); }
 .scan-ring { font-size: 2.2rem; color: var(--gold); margin-bottom: 6px; }
-.preview-thumb { max-height: 200px; border-radius: 12px; margin-top: 8px; }
+.preview-thumb { max-height: 200px; max-width: 100%; border-radius: 12px; margin-top: 8px; }
+
+.source-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
 
 .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
 .chip {
@@ -442,6 +448,7 @@ input:focus, select:focus, textarea:focus {
 }
 
 .status-msg { margin-top: 8px; font-size: 0.85rem; color: var(--teal); font-weight: 600; }
+.status-msg.error { color: var(--coral); }
 .hidden { display: none !important; }
 
 .app-footer {
