@@ -78,7 +78,7 @@
         <div class="hud-actions">
           <span id="tierBadge" class="pill free">FREE TIER</span>
           <span id="userHandle" class="user-pill">Member</span>
-          <button id="openProBtn" class="btn-glow">Upgrade • ₦3,000/mo</button>
+          <button id="openProBtn" class="btn-glow" type="button">Upgrade • ₦3,000/mo</button>
           <button id="logoutBtn" class="btn-ghost" type="button">Log Out</button>
         </div>
       </div>
@@ -118,16 +118,25 @@
         <div class="glass card">
           <div class="card-head">
             <h2>Optical Price Scanner</h2>
-            <span class="hint">Snap a product or test a preset to calculate state-adjusted fair value.</span>
+            <span class="hint">Upload from Gallery, snap with Camera, or test a preset to calculate state-adjusted fair value.</span>
           </div>
-          <label class="dropzone" for="imageInput">
-            <input type="file" id="imageInput" accept="image/*" capture="environment" hidden />
+
+          <div class="dropzone" id="uploadChooser">
+            <input type="file" id="galleryInput" accept="image/*" hidden />
+            <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
+
             <div id="previewBox">
               <div class="scan-ring">◎</div>
-              <div><strong>Tap to Capture / Upload Item</strong></div>
-              <small>Auto-normalizes for FX, PMS haulage &amp; state CPI</small>
+              <div><strong>Choose Upload Source</strong></div>
+              <small>Pick an existing photo from your gallery or snap a fresh one with your camera</small>
+
+              <div class="source-actions">
+                <button type="button" id="chooseGalleryBtn" class="btn-ghost">🖼️ Gallery</button>
+                <button type="button" id="chooseCameraBtn" class="btn-glow">📷 Camera</button>
+              </div>
             </div>
-          </label>
+          </div>
+
           <div class="chips">
             <button class="chip" data-item="tomatoes" type="button">Basket of Tomatoes</button>
             <button class="chip" data-item="rice" type="button">50kg Rice</button>
@@ -218,7 +227,7 @@
           <div class="pro-grid">
             <div class="glass card">
               <h3>🌐 Cross-State Arbitrage Radar</h3>
-              <p class="muted">Compares Sokoto → Abia haulage vs. Local Abia sourcing.</p>
+              <p class="muted">Compares Sokoto → buyer state haulage vs. Local sourcing.</p>
               <div id="arbitrageList" class="stack"></div>
             </div>
 
@@ -226,7 +235,7 @@
               <h3>🧾 Receipt Forensic Verifier</h3>
               <p class="muted">Check if a seller's invoice is above the state ceiling.</p>
               <div class="row">
-                <input type="number" id="invoiceAmount" placeholder="Invoice total (₦)" />
+                <input type="number" id="invoiceAmount" placeholder="Invoice total (₦)" min="1" />
                 <button id="verifyInvoiceBtn" class="btn-glow" type="button">Audit</button>
               </div>
               <div id="invoiceVerdict" class="status-msg"></div>
@@ -236,7 +245,7 @@
               <h3>🚨 Volatility Sentinel</h3>
               <p class="muted">Set an alert threshold for FX/fuel spikes.</p>
               <div class="row">
-                <input type="number" id="alertThreshold" placeholder="Alert % (e.g. 12)" />
+                <input type="number" id="alertThreshold" placeholder="Alert % (e.g. 12)" min="1" />
                 <button id="saveAlertBtn" class="btn-ghost" type="button">Arm Alert</button>
               </div>
               <div id="alertStatus" class="status-msg"></div>
