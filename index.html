@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VERIPRICE // Market OS</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <!-- FULL-SCREEN AUTH GATE (SHOWN FIRST IF NOT LOGGED IN) -->
+  <section id="authGate" class="auth-gate">
+    <div class="glass auth-card">
+      <div class="brand center-brand">
+        <div class="sigil">VP</div>
+        <div>
+          <div class="brand-title">VERIPRICE <span class="ver">OS</span></div>
+          <div class="brand-sub">Spatial Price Telemetry • Zero-Guesswork Commerce</div>
+        </div>
+      </div>
+
+      <p class="auth-intro">Create an account or log in to access real-time state pricing, inflation charts, and haulage analytics.</p>
+
+      <div class="auth-switch">
+        <button id="tabSignup" class="active" type="button">Sign Up</button>
+        <button id="tabLogin" type="button">Log In</button>
+      </div>
+
+      <form id="signupForm" class="stack">
+        <div class="field">
+          <label for="suName">Full Name or Handle</label>
+          <input type="text" id="suName" placeholder="e.g., Chinedu Okeke" required />
+        </div>
+        <div class="field">
+          <label for="suEmail">Email Address</label>
+          <input type="email" id="suEmail" placeholder="you@example.com" required />
+        </div>
+        <div class="field">
+          <label for="suPass">Password (min 8 chars)</label>
+          <input type="password" id="suPass" placeholder="••••••••" minlength="8" required />
+        </div>
+        <label class="check-row">
+          <input type="checkbox" id="acceptTerms" required />
+          <span>I agree to the <a href="#terms" id="showTerms">Terms &amp; Conditions</a> and <a href="#privacy" id="showPrivacy">Privacy Policy</a>.</span>
+        </label>
+        <button type="submit" class="btn-glow full-width">Create Account &amp; Enter</button>
+      </form>
+
+      <form id="loginForm" class="stack hidden">
+        <div class="field">
+          <label for="liEmail">Email Address</label>
+          <input type="email" id="liEmail" placeholder="you@example.com" required />
+        </div>
+        <div class="field">
+          <label for="liPass">Password</label>
+          <input type="password" id="liPass" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn-glow full-width">Log In to Grid</button>
+      </form>
+
+      <div id="authMsg" class="status-msg"></div>
+    </div>
+  </section>
+
+  <!-- MAIN APP SHELL (HIDDEN UNTIL AUTHENTICATED) -->
+  <div id="appShell" class="hidden">
+    <header class="hud-header">
+      <div class="wrap header-row">
+        <div class="brand">
+          <div class="sigil">VP</div>
+          <div>
+            <div class="brand-title">VERIPRICE <span class="ver">OS</span></div>
+            <div class="brand-sub">Spatial Price Telemetry • Zero-Guesswork Commerce</div>
+          </div>
+        </div>
+        <div class="hud-actions">
+          <span id="tierBadge" class="pill free">FREE TIER</span>
+          <span id="userHandle" class="user-pill">Member</span>
+          <button id="openProBtn" class="btn-glow">Upgrade • ₦3,000/mo</button>
+          <button id="logoutBtn" class="btn-ghost" type="button">Log Out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="guide-banner">
+        <strong>How it works:</strong> 1) Pick your State &amp; Item Origin to model FX and fuel haulage. 2) Scan or choose an item to inspect inflation. 3) Submit real prices to sharpen the grid. 4) Unlock Pro for arbitrage, receipts &amp; alerts.
+      </section>
+
+      <!-- State & Origin Telemetry Bar -->
+      <section class="glass telemetry-bar">
+        <div class="field">
+          <label for="stateSelect">Buyer State (Inflation &amp; Fuel Zone)</label>
+          <select id="stateSelect"></select>
+        </div>
+        <div class="field">
+          <label for="originSelect">Item Origin (Haulage Vector)</label>
+          <select id="originSelect"></select>
+        </div>
+        <div class="telemetry-readout">
+          <span>Active Multiplier</span>
+          <strong id="multiplierReadout">1.00x</strong>
+        </div>
+      </section>
+
+      <!-- Navigation -->
+      <nav class="tabs" aria-label="Primary Modules">
+        <button class="tab active" data-tab="scanner" type="button">📸 Scanner</button>
+        <button class="tab" data-tab="transit" type="button">🚕 Transit</button>
+        <button class="tab" data-tab="repair" type="button">🔧 Repairs</button>
+        <button class="tab" data-tab="prolab" type="button">⚡ Pro Lab <span class="lock-tag" id="proLockTag">PRO</span></button>
+      </nav>
+
+      <!-- SCANNER -->
+      <section id="scanner" class="panel active">
+        <div class="glass card">
+          <div class="card-head">
+            <h2>Optical Price Scanner</h2>
+            <span class="hint">Snap a product or test a preset to calculate state-adjusted fair value.</span>
+          </div>
+          <label class="dropzone" for="imageInput">
+            <input type="file" id="imageInput" accept="image/*" capture="environment" hidden />
+            <div id="previewBox">
+              <div class="scan-ring">◎</div>
+              <div><strong>Tap to Capture / Upload Item</strong></div>
+              <small>Auto-normalizes for FX, PMS haulage &amp; state CPI</small>
+            </div>
+          </label>
+          <div class="chips">
+            <button class="chip" data-item="tomatoes" type="button">Basket of Tomatoes</button>
+            <button class="chip" data-item="rice" type="button">50kg Rice</button>
+            <button class="chip" data-item="phone" type="button">128GB Phone</button>
+          </div>
+        </div>
+
+        <div id="scannerResult" class="glass card hidden">
+          <div class="result-top">
+            <div>
+              <small class="kicker">Detected Asset</small>
+              <h3 id="itemTitle">—</h3>
+              <p id="haulageExplain" class="muted"></p>
+            </div>
+            <div class="price-col">
+              <small class="kicker">Adjusted Fair Price</small>
+              <div id="adjPrice" class="hero-num">₦0</div>
+              <span id="deltaPill" class="delta up">+0%</span>
+            </div>
+          </div>
+
+          <div class="chart-box"><canvas id="priceChart"></canvas></div>
+
+          <div class="metrics">
+            <div class="metric"><small>Base Jan</small><strong id="mStart">—</strong></div>
+            <div class="metric"><small>Grid Peak</small><strong id="mHigh">—</strong></div>
+            <div class="metric"><small>Grid Floor</small><strong id="mLow">—</strong></div>
+          </div>
+
+          <div class="report-box">
+            <strong>Crowdsourced Price Update:</strong> What did you actually pay here?
+            <div class="row">
+              <input type="number" id="paidInput" placeholder="Amount in ₦" min="1" />
+              <button id="sendReportBtn" class="btn-glow" type="button">Push to Grid</button>
+            </div>
+            <div id="reportStatus" class="status-msg"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TRANSIT -->
+      <section id="transit" class="panel">
+        <div class="glass card">
+          <h2>Transit Fare Matrix</h2>
+          <p class="muted">Estimates fair corridor pricing before you board.</p>
+          <form id="transitForm" class="form-grid">
+            <input id="originInput" placeholder="Pickup (e.g., Aba Main Park)" required />
+            <input id="destInput" placeholder="Destination (e.g., Ariaria)" required />
+            <select id="modeSelect">
+              <option value="keke">Keke</option>
+              <option value="bus">Mini-Bus</option>
+              <option value="cab">Ride-Share / Cab</option>
+            </select>
+            <button class="btn-glow" type="submit">Calculate Corridor</button>
+          </form>
+          <div id="transitOut" class="callout hidden"></div>
+        </div>
+      </section>
+
+      <!-- REPAIR -->
+      <section id="repair" class="panel">
+        <div class="glass card">
+          <h2>Fault &amp; Spare-Part Estimator</h2>
+          <p class="muted">Describe symptoms to estimate part cost + fair technician labor.</p>
+          <form id="repairForm" class="form-grid">
+            <select id="deviceSelect">
+              <option value="phone">Smartphone</option>
+              <option value="laptop">Laptop</option>
+              <option value="appliance">Appliance / Gen</option>
+            </select>
+            <textarea id="issueInput" rows="3" placeholder="e.g., Cracked glass, ghost touch, battery drains fast..." required></textarea>
+            <button class="btn-glow" type="submit">Run Diagnostics</button>
+          </form>
+          <div id="repairOut" class="callout hidden"></div>
+        </div>
+      </section>
+
+      <!-- PRO LAB (EXCLUSIVE FEATURES) -->
+      <section id="prolab" class="panel">
+        <div id="proGate" class="glass card center-card">
+          <div class="lock-hero">◈ PRO CLEARANCE REQUIRED</div>
+          <h2>Unlock VeriPrice Pro — ₦3,000 / month</h2>
+          <p class="muted">Cross-state arbitrage radar, OCR receipt verification, price-spike alerts &amp; CSV ledger export.</p>
+          <button id="gateUpgradeBtn" class="btn-glow" type="button">Activate via ALATPay (₦3,000)</button>
+        </div>
+
+        <div id="proContent" class="hidden">
+          <div class="pro-grid">
+            <div class="glass card">
+              <h3>🌐 Cross-State Arbitrage Radar</h3>
+              <p class="muted">Compares Sokoto → Abia haulage vs. Local Abia sourcing.</p>
+              <div id="arbitrageList" class="stack"></div>
+            </div>
+
+            <div class="glass card">
+              <h3>🧾 Receipt Forensic Verifier</h3>
+              <p class="muted">Check if a seller's invoice is above the state ceiling.</p>
+              <div class="row">
+                <input type="number" id="invoiceAmount" placeholder="Invoice total (₦)" />
+                <button id="verifyInvoiceBtn" class="btn-glow" type="button">Audit</button>
+              </div>
+              <div id="invoiceVerdict" class="status-msg"></div>
+            </div>
+
+            <div class="glass card">
+              <h3>🚨 Volatility Sentinel</h3>
+              <p class="muted">Set an alert threshold for FX/fuel spikes.</p>
+              <div class="row">
+                <input type="number" id="alertThreshold" placeholder="Alert % (e.g. 12)" />
+                <button id="saveAlertBtn" class="btn-ghost" type="button">Arm Alert</button>
+              </div>
+              <div id="alertStatus" class="status-msg"></div>
+            </div>
+
+            <div class="glass card">
+              <h3>📤 Telemetry Export</h3>
+              <p class="muted">Download crowdsourced state reports as CSV.</p>
+              <button id="exportCsvBtn" class="btn-glow" type="button">Export CSV</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>© 2027 VeriPrice — Transparent Market Telemetry</p>
+    </footer>
+  </div>
+
+  <!-- ALATPAY MODAL -->
+  <div id="payModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="glass modal-card">
+      <button class="close-btn" data-close="payModal" type="button">✕</button>
+      <small class="kicker">ALATPay Checkout</small>
+      <h2>VeriPrice Pro — ₦3,000 / mo</h2>
+      <p class="muted">Enter billing email. Keys are read from <code>js/config.js</code>.</p>
+      <input type="email" id="payEmail" placeholder="Billing Email" required />
+      <div class="row" style="margin-top:12px;">
+        <button id="alatpayBtn" class="btn-glow" type="button">Pay ₦3,000 with ALATPay</button>
+        <button id="demoUnlockBtn" class="btn-ghost" type="button">Simulate Paid (Dev)</button>
+      </div>
+      <div id="payStatus" class="status-msg"></div>
+    </div>
+  </div>
+
+  <!-- LEGAL MODAL -->
+  <div id="legalModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="glass modal-card">
+      <button class="close-btn" data-close="legalModal" type="button">✕</button>
+      <h2 id="legalTitle">Terms &amp; Conditions</h2>
+      <p id="legalBody" class="muted" style="margin-top:10px;"></p>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
