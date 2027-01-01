@@ -1,5 +1,6 @@
 const STORAGE_KEY = "veriprice_state";
 let chart = null;
+let currentItemKey = null;
 
 const loadState = () =>
   JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
@@ -11,6 +12,13 @@ const loadState = () =>
 let appState = loadState();
 const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
 const fmt = (n) => `₦${Math.round(n).toLocaleString("en-NG")}`;
+
+function setStatus(id, text, isError = false) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle("error", isError);
+}
 
 /**
  * AUTHENTICATION OBSERVER
@@ -30,7 +38,7 @@ function getMultiplier() {
   const stateKey = document.getElementById("stateSelect").value;
   const originKey = document.getElementById("originSelect").value;
   const s = STATE_INDEX[stateKey] || { inflation: 1, fuel: 1 };
-  const haul = originKey === stateKey ? 1 : (ORIGIN_HAULAGE[originKey] || 1.1);
+  const haul = originKey === "Local" || originKey === stateKey ? 1 : (ORIGIN_HAULAGE[originKey] || 1.1);
   const mult = Number((s.inflation * s.fuel * haul).toFixed(2));
   document.getElementById("multiplierReadout").textContent = `${mult.toFixed(2)}x`;
   return mult;
@@ -58,12 +66,20 @@ function initSelectors() {
   );
   stateSel.value = "Abia";
   originSel.value = "Sokoto";
-  stateSel.addEventListener("change", () => { getMultiplier(); renderArbitrage(); });
-  originSel.addEventListener("change", () => { getMultiplier(); renderArbitrage(); });
+
+  const onRegionChange = () => {
+    getMultiplier();
+    renderArbitrage();
+    if (currentItemKey) renderScanner(currentItemKey);
+  };
+
+  stateSel.addEventListener("change", onRegionChange);
+  originSel.addEventListener("change", onRegionChange);
   getMultiplier();
 }
 
 function renderScanner(key) {
+  currentItemKey = key;
   const item = ITEMS_DB[key] || ITEMS_DB.tomatoes;
   const mult = getMultiplier();
   const buyerState = document.getElementById("stateSelect").value;
@@ -84,8 +100,8 @@ function renderScanner(key) {
   document.getElementById("mLow").textContent = fmt(Math.min(...series));
 
   const pill = document.getElementById("deltaPill");
-  pill.textContent = `${delta >= 0 ? "▲ +" : "▼ "}${delta}%`;
-  pill.className = `delta ${delta >= 0 ? "up" : "down"}`;
+  pill.textContent = `${Number(delta) >= 0 ? "▲ +" : "▼ "}${delta}%`;
+  pill.className = `delta ${Number(delta) >= 0 ? "up" : "down"}`;
   document.getElementById("scannerResult").classList.remove("hidden");
 
   if (chart) chart.destroy();
@@ -132,40 +148,75 @@ document.querySelectorAll(".tab").forEach((btn) => {
   });
 });
 
-// Scanner & crowdsource
-document.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => renderScanner(c.dataset.item)));
-document.getElementById("imageInput").addEventListener("change", (e) => {
-  const file = e.target.files[0];
+// Scanner: Gallery / Camera Chooser
+function handleScannedFile(file, sourceLabel) {
   if (!file) return;
-  const r = new FileReader();
-  r.onload = (ev) => {
-    document.getElementById("previewBox").innerHTML = `<img src="${ev.target.result}" class="preview-thumb" alt="Scan" />`;
-    renderScanner("tomatoes");
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    document.getElementById("previewBox").innerHTML = `
+      <img src="${ev.target.result}" class="preview-thumb" alt="Scanned item" />
+      <div class="muted" style="margin-top:8px;">Source: ${sourceLabel}</div>
+      <div class="source-actions">
+        <button type="button" id="chooseGalleryBtn" class="btn-ghost">🖼️ Gallery</button>
+        <button type="button" id="chooseCameraBtn" class="btn-glow">📷 Camera</button>
+      </div>
+    `;
+    bindUploadButtons();
+    renderScanner(currentItemKey || "tomatoes");
   };
-  r.readAsDataURL(file);
+  reader.readAsDataURL(file);
+}
+
+function bindUploadButtons() {
+  const galleryBtn = document.getElementById("chooseGalleryBtn");
+  const cameraBtn = document.getElementById("chooseCameraBtn");
+  if (galleryBtn) galleryBtn.onclick = () => document.getElementById("galleryInput").click();
+  if (cameraBtn) cameraBtn.onclick = () => document.getElementById("cameraInput").click();
+}
+
+document.getElementById("galleryInput").addEventListener("change", (e) => {
+  handleScannedFile(e.target.files[0], "Gallery");
+  e.target.value = "";
 });
 
+document.getElementById("cameraInput").addEventListener("change", (e) => {
+  handleScannedFile(e.target.files[0], "Camera");
+  e.target.value = "";
+});
+
+bindUploadButtons();
+
+// Demo chips
+document.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => renderScanner(c.dataset.item)));
+
+// Crowdsource report
 document.getElementById("sendReportBtn").addEventListener("click", () => {
   const amt = Number(document.getElementById("paidInput").value);
-  if (!amt) return;
+  if (!amt || amt <= 0) {
+    setStatus("reportStatus", "Enter a valid price amount in ₦.", true);
+    return;
+  }
   appState.reports.push({
+    item: currentItemKey || "tomatoes",
     state: document.getElementById("stateSelect").value,
     origin: document.getElementById("originSelect").value,
     amt,
     ts: new Date().toISOString()
   });
   saveState();
-  document.getElementById("reportStatus").textContent = `Logged ${fmt(amt)} to local grid.`;
+  setStatus("reportStatus", `Logged ${fmt(amt)} to local grid.`);
   document.getElementById("paidInput").value = "";
 });
 
 // Transit & repair
 document.getElementById("transitForm").addEventListener("submit", (e) => {
   e.preventDefault();
+  const origin = document.getElementById("originInput").value.trim();
+  const dest = document.getElementById("destInput").value.trim();
   const mult = getMultiplier();
   const [lo, hi] = TRANSIT_DB[document.getElementById("modeSelect").value];
   const el = document.getElementById("transitOut");
-  el.textContent = `Fair corridor: ${fmt(lo * mult)} – ${fmt(hi * mult)}`;
+  el.textContent = `${origin} → ${dest} | Fair corridor: ${fmt(lo * mult)} – ${fmt(hi * mult)}`;
   el.classList.remove("hidden");
 });
 
@@ -181,17 +232,34 @@ document.getElementById("repairForm").addEventListener("submit", (e) => {
 // Pro Lab actions
 document.getElementById("verifyInvoiceBtn").addEventListener("click", () => {
   const inv = Number(document.getElementById("invoiceAmount").value);
+  if (!inv || inv <= 0) {
+    setStatus("invoiceVerdict", "Enter a valid invoice amount.", true);
+    return;
+  }
   const fair = Math.round(69000 * getMultiplier());
-  document.getElementById("invoiceVerdict").textContent =
-    !inv ? "Enter an invoice amount." : inv > fair * 1.15 ? `Overpriced vs ${fmt(fair)} ceiling.` : `Within fair band (${fmt(fair)}).`;
+  if (inv > fair * 1.15) {
+    setStatus("invoiceVerdict", `Overpriced vs ${fmt(fair)} ceiling.`, true);
+  } else {
+    setStatus("invoiceVerdict", `Within fair band (${fmt(fair)}).`);
+  }
 });
+
 document.getElementById("saveAlertBtn").addEventListener("click", () => {
-  const t = document.getElementById("alertThreshold").value;
-  document.getElementById("alertStatus").textContent = t ? `Armed spike alert at ${t}%.` : "Enter a % threshold.";
+  const t = Number(document.getElementById("alertThreshold").value);
+  if (!t || t <= 0) {
+    setStatus("alertStatus", "Enter a valid % threshold.", true);
+    return;
+  }
+  setStatus("alertStatus", `Armed spike alert at ${t}%.`);
 });
+
 document.getElementById("exportCsvBtn").addEventListener("click", () => {
-  const rows = ["state,origin,amount,timestamp", ...appState.reports.map((r) => `${r.state},${r.origin},${r.amt},${r.ts}`)];
-  const blob = new Blob([rows.join("\n")], { type: "text/csv" });
+  const escape = (v) => `"${String(v).replace(/"/g, '""')}"`;
+  const rows = [
+    "item,state,origin,amount,timestamp",
+    ...appState.reports.map((r) => [r.item, r.state, r.origin, r.amt, r.ts].map(escape).join(","))
+  ];
+  const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "veriprice-telemetry.csv";
@@ -200,7 +268,9 @@ document.getElementById("exportCsvBtn").addEventListener("click", () => {
 
 // Modals & Legal
 const openModal = (id) => document.getElementById(id).classList.remove("hidden");
-document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => document.getElementById(b.dataset.close).classList.add("hidden")));
+document.querySelectorAll("[data-close]").forEach((b) =>
+  b.addEventListener("click", () => document.getElementById(b.dataset.close).classList.add("hidden"))
+);
 document.getElementById("openProBtn").addEventListener("click", () => openModal("payModal"));
 document.getElementById("gateUpgradeBtn").addEventListener("click", () => openModal("payModal"));
 
@@ -223,7 +293,7 @@ document.getElementById("tabSignup").addEventListener("click", () => {
   document.getElementById("tabLogin").classList.remove("active");
   document.getElementById("signupForm").classList.remove("hidden");
   document.getElementById("loginForm").classList.add("hidden");
-  document.getElementById("authMsg").textContent = "";
+  setStatus("authMsg", "");
 });
 
 document.getElementById("tabLogin").addEventListener("click", () => {
@@ -231,13 +301,13 @@ document.getElementById("tabLogin").addEventListener("click", () => {
   document.getElementById("tabSignup").classList.remove("active");
   document.getElementById("loginForm").classList.remove("hidden");
   document.getElementById("signupForm").classList.add("hidden");
-  document.getElementById("authMsg").textContent = "";
+  setStatus("authMsg", "");
 });
 
 document.getElementById("signupForm").addEventListener("submit", (e) => {
   e.preventDefault();
   if (!document.getElementById("acceptTerms").checked) {
-    document.getElementById("authMsg").textContent = "Accept Terms & Privacy Policy first.";
+    setStatus("authMsg", "Accept Terms & Privacy Policy first.", true);
     return;
   }
   appState.user = {
@@ -267,20 +337,22 @@ document.getElementById("logoutBtn").addEventListener("click", () => {
 // ALATPay hook
 document.getElementById("alatpayBtn").addEventListener("click", () => {
   const email = document.getElementById("payEmail").value.trim();
-  const status = document.getElementById("payStatus");
-  if (!email) return (status.textContent = "Enter a billing email.");
-  if (ALATPAY_CONFIG.publicKey.startsWith("REPLACE_")) {
-    status.textContent = "Add your ALATPay publicKey & businessId in js/config.js, or use Simulate Paid (Dev).";
+  if (!email) {
+    setStatus("payStatus", "Enter a billing email.", true);
     return;
   }
-  status.textContent = `Initializing ₦${ALATPAY_CONFIG.monthlyPlanAmount} checkout for ${email}...`;
+  if (ALATPAY_CONFIG.publicKey.startsWith("REPLACE_")) {
+    setStatus("payStatus", "Add your ALATPay publicKey & businessId in js/config.js, or use Simulate Paid (Dev).", true);
+    return;
+  }
+  setStatus("payStatus", `Initializing ₦${ALATPAY_CONFIG.monthlyPlanAmount} checkout for ${email}...`);
 });
 
 document.getElementById("demoUnlockBtn").addEventListener("click", () => {
   appState.isPro = true;
   saveState();
   syncSessionUI();
-  document.getElementById("payStatus").textContent = "Pro activated (local dev mode).";
+  setStatus("payStatus", "Pro activated (local dev mode).");
 });
 
 // Boot
